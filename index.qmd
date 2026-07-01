@@ -1,0 +1,553 @@
+---
+title: "Creating Good Data Visualizations"
+subtitle: "UNL Summer Research Program"
+author: "Tyler Wiederich"
+date: 2026-07-01
+date-format: long
+format:
+  revealjs: 
+    smaller: true
+    logo: https://ucomm.unl.edu/sites/unl.edu.university-communication/files/styles/no_crop_960/public/media/image/nebraska-n.jpg?itok=sSPTwnWf
+execute:
+  fig-align: center
+  echo: false
+  warning: false
+  message: false
+  fig-dpi: 600
+---
+
+```{r}
+library(tidyverse)
+```
+
+
+# Motivation
+
+## Motivation
+
+::::: {.columns}
+
+::: {.column}
+
+Why do we use data visualizations?
+
+- Transform raw data into visual insights
+- Summarize key findings
+- Detect patterns and trends
+- Communicate results
+
+:::
+
+:::{.column}
+
+```{r}
+#| fig-width: 5
+#| label: fig-penguins
+#| fig-cap: "Distribution of penguin bill lengths"
+penguins %>% 
+  ggplot(mapping = aes(x = species, y = bill_len)) + 
+  geom_violin(width = 3/4, fill = '#1a80bb') + 
+  geom_boxplot(width = 1/8, fill = NA) + 
+  theme_bw() +
+  labs(x = '', y = 'Bill Length (mm)',
+       title = 'Bill Length of Penguin Species') + 
+  theme(plot.title = element_text(hjust = 0.5, face = 'bold'),
+        axis.text.x = element_text(angle = 45, hjust = 1),
+        aspect.ratio = 1)
+```
+
+:::
+
+:::::
+
+## Example: Iris Data Set
+
+The `iris` data set (Anderson 1935) is a popular data set for data visualization and clustering.
+
+```{r}
+iris
+```
+
+## Example: Iris Data Set
+
+```{r}
+#| fig-width: 6
+#| fig-align: center
+library(ggplot2)
+ggplot(iris, mapping = aes(x = Sepal.Length, Sepal.Width, color = Species)) + 
+  geom_point(size = 2) + 
+  # geom_smooth(method = 'lm', se = F) +
+  theme_bw()
+```
+
+
+# Properties of good data visualizations
+
+## Why graphics matter
+
+Graphics allow us to think about the data by leveraging how the brain works:
+
+::: {.incremental}
+
+- preattentive processing
+- perceptual grouping
+- awareness of visual limitations
+
+:::
+
+## Choosing a chart
+
+Good graphics depend on the data: the chart type should be chosen based on the types of variables you want to display, the amount of data you have, and the results you want to highlight.
+
+In general, charts should be:
+
+::: {.fragment}
+
+- legible
+- simple
+- easy to comprehend
+
+:::
+
+## Example
+
+Can you find the shape that is different?
+
+![Shape encoding](images/shape.png){fig-align=center}
+
+## Example
+
+Can you find the color that is different?
+
+![Color encoding](images/color.png){fig-align=center}
+
+## Example
+
+When using color, it can be helpful to double encode your variables (color and shape).
+
+![](images/shape-color-same.png){fig-align=center}
+
+## Example
+
+Here, color and shape are mapped to different variables.
+
+![](images/shape-color-diff.png){fig-align=center}
+
+## Gestalt Principles
+
+![](images/gestalt.jpeg){fig-align=center}
+
+## Gestalt Principles
+
+Each of the following charts show the same data for U.S. state population from 2000 to 2020. How would you choose which chart to represent this data?
+
+```{r}
+#| eval: false
+library(rvest)
+library(tidyverse)
+page <- read_html('https://en.wikipedia.org/wiki/List_of_U.S._states_and_territories_by_population')
+all_tables <- page %>% 
+  html_table()
+
+all_tables[[3]] %>% 
+  janitor::clean_names() %>% 
+  filter(state_federal_district_territory_division_region %in% c('Minnesota', 'Wisconsin', 'Iowa', 'North Dakota', 'South Dakota', 'Nebraska')) %>% 
+  select(state = state_federal_district_territory_division_region,
+         x2020_pop, x2010_pop,x2000_pop) %>% 
+  pivot_longer(x2020_pop:x2000_pop, names_to = 'year', values_to = 'pop') %>% 
+  mutate(year = str_extract(year, '[0-9]+'),
+         pop = str_remove_all(pop, ',')) %>% 
+  type_convert() %>% 
+  write_csv('midwest-population.csv')
+```
+
+:::{#fig-same-data layout-ncol=3 fig-cap="Three charts showing the same data."}
+
+![Stacked bar chart](images/stacked-bar-pop.png){#fig-sb}
+
+
+![Grouped bar chart](images/grouped-bar-pop.png){#fig-gb}
+
+![Line chart](images/line-pop.png){#fig-l}
+
+:::
+
+```{r}
+pop <- read.csv('midwest-population.csv')
+```
+
+
+
+## Color
+
+Color is a useful tool for distinguishing relationships in your data, but the choice of colors is important for accessibility and interpretation.
+
+
+:::{.fragment}
+
+**Colorblindness**: wrong palette becomes inaccessible for some people.
+
+:::{.incremental}
+
+- Can the chart be read in grayscale?
+- Could a single color gradient be used?
+- Does the gradient go through a neutral color?
+- Can the color be double encoded?
+
+:::
+
+:::
+
+:::{.fragment}
+
+**Pre-established meanings**: some colors are associated with certain topics.
+
+:::{incremental}
+
+- Political groups
+- Gender
+
+:::
+
+:::
+
+---
+
+![Examples of color palettes](images/color-options.png){fig-align=center}
+
+---
+
+```{r}
+midwest <- map_data('state') %>% 
+  filter(region %in% tolower(pop$state))
+
+pop %>% 
+  mutate(state = tolower(state)) %>% 
+  filter(year == 2020) %>% 
+  left_join(midwest, by = c('state'='region')) %>% 
+  ggplot(mapping = aes(x = long, y = lat, group = group, fill = pop)) + 
+  geom_polygon(color = 'black') + 
+  scale_fill_gradient(low = '#E9141D', high = '#0015BC')+
+  labs(fill = '???') + 
+  coord_map() + 
+  theme_void()
+```
+
+
+---
+
+```{r}
+pop %>% 
+  mutate(state = tolower(state)) %>% 
+  filter(year == 2020) %>% 
+  left_join(midwest, by = c('state'='region')) %>% 
+  ggplot(mapping = aes(x = long, y = lat, group = group, fill = pop)) + 
+  geom_polygon(color = 'black') + 
+  scale_fill_gradient(low = '#D32F2F', high = '#388E3C')+
+  labs(fill = '???') + 
+  coord_map() + 
+  theme_void()
+```
+
+---
+
+```{r}
+pop %>% 
+  mutate(state = tolower(state)) %>% 
+  filter(year == 2020) %>% 
+  left_join(midwest, by = c('state'='region')) %>% 
+  ggplot(mapping = aes(x = long, y = lat, group = group, fill = pop)) + 
+  geom_polygon(color = 'black') + 
+  scale_fill_gradient(low = '#1b485e', high = '#b5d1ae') +
+  labs(fill = '???') + 
+  coord_map() + 
+  theme_void()
+```
+
+# Choosing a chart
+
+## Choosing a chart
+
+There are many types of charts and we will not have time to discuss all of them. Instead, we will discuss basic types of charts and how to arrange them.
+
+```{r}
+#| fig-height: 5
+#| fig-align: center
+ggplot() + 
+  geom_line(aes(x = -2:2, y = c(1.5, 0, 1, -1, 0))) + 
+  geom_text(mapping = aes(x = 0, y = 0, label = '?'), size = 36) + 
+  scale_y_continuous(limits = c(-2, 2)) +
+  labs(x = 'x-axis', y = 'y-axis') + 
+  theme_bw() + 
+  theme(aspect.ratio = 1,
+        axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_text(size = 20, face = 'bold'))
+```
+
+
+## One numeric variable
+
+Charts using one numeric variable typically involve some summary statistics.
+
+- Histogram (show frequency over binned values)
+- Density (show kernel density estimates)
+- Boxplot (show distribution using quartiles)
+
+```{r}
+#| fig-align: center
+
+library(patchwork)
+
+x <- iris$Sepal.Length
+
+p1 <- ggplot(mapping = aes(x = x)) + 
+  geom_histogram(bins = 30, color = 'black', fill = '#1a80bb') + 
+  labs(title = 'Histogram') +
+  theme_bw() + 
+  theme(aspect.ratio = 1)
+
+p2 <- ggplot(mapping = aes(x = x)) + 
+  geom_density(color = 'black', fill = '#1a80bb') + 
+  labs(title = 'Density chart') +
+  theme_bw() + 
+  theme(aspect.ratio = 1)
+
+p3 <- ggplot(mapping = aes(x = x)) + 
+  geom_boxplot(color = 'black', fill = '#1a80bb', width = 1/2) + 
+  labs(title = 'Boxplot') +
+  theme_bw() + 
+  theme(aspect.ratio = 1,
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor.y = element_blank())
+
+(p1 | p2 | p3)
+```
+
+## One categorical variable
+
+Categorical variables are typically represented by counts.
+
+- Bar chart
+- Treemap
+
+
+```{r}
+#| fig-align: center
+library(treemapify)
+library(dplyr)
+x <- penguins$species
+
+p1 <- ggplot(mapping = aes(x = x)) + 
+  geom_bar(color = 'black', fill = '#1a80bb') + 
+  labs(x = 'Penguin Species') + 
+  ggtitle('Bar chart') +
+  theme_bw() +
+  theme(aspect.ratio = 1)
+
+p2 <- data.frame(x) %>% 
+  group_by(x) %>% 
+  summarize(count = n()) %>% 
+
+  ggplot(mapping = aes(area = count, fill = count, label = x)) + 
+  ggtitle('Treemap') +
+  geom_treemap() +
+  geom_treemap_text(fontface = "italic", colour = "white", place = "centre",
+                    grow = F)
+  
+p1 + p2
+```
+
+
+## More than one variable
+
+Once you move past one variable, the question is less of "which chart should I use" and instead "how should I assemble the chart to tell the story."
+
+- Which variables to group together?
+- Which type of chart is suitable for this data set?
+- What do I want people to see first?
+
+
+# Building a chart
+
+## Step 1: your data
+
+In many cases, your data should be **tidy** before turning it into a chart. Data is considered tidy if meets the following criteria:
+
+- Each column is a variable
+- Each row is an observation
+- Each cell is a value
+
+---
+
+![Tidy Data](images/tidy-data.png){align=center}
+
+---
+
+```{r}
+iris
+```
+
+
+## Step 2: mapping variables to visual elements
+
+Different types of charts have different types of visual elements. When applicable, variables can be mapped to the following aesthetics:
+
+- x-axis, y-axis, z-axis
+- color
+- shape
+- groupings
+- size
+- line width / line types
+
+---
+
+From the `iris` dataset, 
+
+- x-axis will denote `Sepal.Length`
+- y-axis will denote `Sepal.Width`
+- color by `Species`
+
+```{r}
+ggplot(iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species))
+```
+
+
+## Step 3: type of chart
+
+- Bar chart / histogram
+- Scatter plot
+- Line chart
+- Boxplot
+
+---
+
+For two quantitative variables on the axes, a scatter plot is an appropriate type of chart. 
+
+```{r}
+#| fig-width: 6
+#| fig-align: center
+ggplot(iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) + 
+  geom_point()
+```
+
+
+## Step 4: labels and legends
+
+Viewers should be able to quickly interpret your chart without needing to look for additional information. For academic articles, the figure text should describe the details of the chart.
+
+- Labels are clear and concise
+- Titles are informative
+- Legend is included for color/fill/shape/linetype/etc.
+
+---
+
+```{r}
+#| fig-width: 6
+#| fig-align: center
+ggplot(iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) + 
+  geom_point() + 
+  labs(
+    title = "Comparison of Sepal Length and Width Across Iris Species",
+    x = "Length of sepal (cm)",
+    y = "Width of sepal (cm)",
+    color = "Species",
+    caption = 'Source: Anderson (1935)'
+  )
+```
+
+
+## Step 5: clean up
+
+The default settings of many data visualization tools may not look appealing.
+
+```{r}
+#| fig-width: 6
+#| fig-align: center
+ggplot(iris, aes(Sepal.Length, Sepal.Width, color = Species)) +
+  geom_point(size = 2.8, alpha = 0.8) +
+  labs(
+    title = "Comparison of Sepal Length and Width Across Iris Species",
+    x = "Sepal length (cm)",
+    y = "Sepal width (cm)",
+    color = "",
+    caption = "Source: Anderson (1935)"
+  ) +
+  coord_equal() +
+  scale_color_brewer(palette = "Dark2") +
+  theme_bw(base_size = 12) +
+  theme(
+    plot.title = element_text(face = "bold", hjust = 0.5),
+    axis.title = element_text(face = "bold"),
+    legend.position = "bottom",
+    legend.text = element_text(size = 10),
+    panel.grid.minor = element_blank(),
+    # legend.text.position = 'bottom',
+    panel.border = element_rect(linewidth = 0.6),
+    plot.caption = element_text(hjust = 1, face = "italic")
+  ) +
+  guides(color = guide_legend(nrow = 1))
+```
+
+# Some charts to critique
+
+## Example 1
+
+![](images/inflation.JPG){fig-align=center}
+
+Source: Yahoo Finance (@YahooFinance), X, June 10, 2022.
+
+## Example 2
+
+![](images/stacked-bar.jpeg){fig-align=center}
+
+Source: Sherwood News, "America's Most Trusted Professions," January 15, 2025.
+
+## Example 3
+
+![](images/voters.png){fig-align=center}
+
+Source: The Washington Post.
+
+## Example 4
+
+![](images/bar-3d-cylinders.JPG){fig-align=center}
+
+Source: Sign located at Covered Bridge Park, Zumbrota, Minnesota.
+
+# Wrap-up
+
+## Practice
+
+The best way to get better at making data visualizations is to practice! There are many free data sources available online:
+
+- #TidyTuesday (<https://github.com/rfordatascience/tidytuesday>)
+- American Community Survey (<https://usa.ipums.org/usa/>)
+- Kaggle (<https://www.kaggle.com>)
+
+
+## Resources {.scrollable}
+
+**Finding chart types:**
+
+- <https://datavizproject.com>
+- <https://datavizcatalogue.com>
+- Colors: <https://www.simplifiedsciencepublishing.com/resources/best-color-palettes-for-scientific-figures-and-data-visualizations>
+
+**R:**
+
+- ggplot2: <https://ggplot2-book.org>
+- R for Data Science: <https://r4ds.hadley.nz>
+
+**Python:**
+
+- matplotlib: <https://matplotlib.org/stable/tutorials/index.html>
+- seaborn: <https://seaborn.pydata.org/tutorial.html>
+
+**SAS:**
+
+- PROC SGPLOT: <https://sscc.wisc.edu/sscc/pubs/sas/Graphs/sgplots_stat_procs.html>
+
+# Thank you! {.center}
