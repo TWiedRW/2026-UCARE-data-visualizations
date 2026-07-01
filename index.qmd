@@ -85,7 +85,7 @@ ggplot(iris, mapping = aes(x = Sepal.Length, Sepal.Width, color = Species)) +
 
 ## Why graphics matter
 
-Graphics allow us to think about the data by leveraging how the brain works:
+Graphics allow us to think about the data by leveraging how the brain works with visual elements:
 
 ::: {.incremental}
 
@@ -134,6 +134,8 @@ Here, color and shape are mapped to different variables.
 ![](images/shape-color-diff.png){fig-align=center}
 
 ## Gestalt Principles
+
+
 
 ![](images/gestalt.jpeg){fig-align=center}
 
